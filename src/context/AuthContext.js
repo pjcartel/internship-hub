@@ -1,120 +1,61 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { createUserWithEmailAndPassword, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "firebase/auth";
-import { doc, getDoc, setDoc } from "firebase/firestore";
-import { auth, db } from "../firebase";
 import { demoUsers } from "../data/seedData";
 
 const AuthContext = createContext(null);
-const DEMO_SESSION_KEY = "internship-dashboard-demo-session";
-
-function createDemoSession(role = "admin") {
-  const user = demoUsers.find((item) => item.role === role) || demoUsers[0];
-  return {
-    uid: user.uid,
-    email: user.email,
-    displayName: user.fullName,
-    isDemo: true,
-  };
-}
+const SESSION_KEY = "internship-dashboard-session";
 
 export function AuthProvider({ children }) {
-  const [currentUser, setCurrentUser] = useState(null);
-  const [role, setRole] = useState("intern");
+  const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState("");
 
+  const save = (next) => {
+    if (next) window.localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+    else window.localStorage.removeItem(SESSION_KEY);
+    setSession(next);
+  };
+
   useEffect(() => {
-    const savedDemo = window.localStorage.getItem(DEMO_SESSION_KEY);
-    if (savedDemo) {
-      const session = JSON.parse(savedDemo);
-      setCurrentUser(session.user);
-      setRole(session.role);
+    const saved = JSON.parse(window.localStorage.getItem(SESSION_KEY) || "null");
+    if (!saved || saved.user.isDemo) {
+      setSession(saved);
       setLoading(false);
-      return undefined;
+      return;
     }
-
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setLoading(true);
-      setAuthError("");
-      if (!user) {
-        setCurrentUser(null);
-        setRole("intern");
-        setLoading(false);
-        return;
-      }
-
-      try {
-        const token = await user.getIdTokenResult(true);
-        const profileRef = doc(db, "users", user.uid);
-        const profileSnap = await getDoc(profileRef);
-        const firestoreRole = profileSnap.exists() ? profileSnap.data().role : undefined;
-        setRole(token.claims.role || firestoreRole || "intern");
-      } catch (error) {
-        console.warn("Unable to load Firebase role information", error);
-        setRole("intern");
-      }
-
-      setCurrentUser(user);
-      setLoading(false);
-    });
-
-    return unsubscribe;
+    fetch("/api/me", { headers: { Authorization: `Bearer ${saved.token}` } })
+      .then((res) => save(res.ok ? saved : null))
+      .catch(() => save(null))
+      .finally(() => setLoading(false));
   }, []);
 
   const login = async (email, password) => {
     setAuthError("");
-    const result = await signInWithEmailAndPassword(auth, email, password);
-    return result.user;
-  };
-
-  const register = async ({ email, password, fullName, department, phone, bio }) => {
-    setAuthError("");
-    if (!email.endsWith("@softlink.com")) {
-      throw new Error("Use a Softlink work email address to register.");
-    }
-    const result = await createUserWithEmailAndPassword(auth, email, password);
-    await setDoc(doc(db, "users", result.user.uid), {
-      email,
-      role: "intern",
-      fullName,
-      department,
-      phone,
-      bio,
-      createdAt: new Date().toISOString(),
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
     });
-    await setDoc(doc(db, "profiles", result.user.uid), {
-      email,
-      fullName,
-      department,
-      phone,
-      role: "intern",
-      bio,
-      createdAt: new Date().toISOString(),
-    });
-    return result.user;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Unable to sign in.");
+    save(data);
+    return data.user;
   };
 
-  const demoLogin = (selectedRole = "admin") => {
-    const user = createDemoSession(selectedRole);
-    const session = { user, role: selectedRole };
-    window.localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(session));
-    setCurrentUser(user);
-    setRole(selectedRole);
-    setAuthError("");
+  const register = async () => {
+    throw new Error("Ask your company admin to create your account.");
   };
 
-  const logout = async () => {
-    window.localStorage.removeItem(DEMO_SESSION_KEY);
-    if (!currentUser?.isDemo) {
-      await signOut(auth);
-    }
-    setCurrentUser(null);
-    setRole("intern");
+  const demoLogin = (role = "admin") => {
+    const user = demoUsers.find((item) => item.role === role) || demoUsers[0];
+    save({ user: { uid: user.uid, email: user.email, displayName: user.fullName, role, isDemo: true } });
   };
+
+  const logout = async () => save(null);
 
   const value = {
-    currentUser,
-    role,
+    currentUser: session?.user || null,
+    token: session?.token,
+    role: session?.user.role || "intern",
     loading,
     authError,
     setAuthError,
@@ -122,8 +63,8 @@ export function AuthProvider({ children }) {
     register,
     demoLogin,
     logout,
-    isAuthenticated: Boolean(currentUser),
-    isDemo: Boolean(currentUser?.isDemo),
+    isAuthenticated: Boolean(session),
+    isDemo: Boolean(session?.user.isDemo),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

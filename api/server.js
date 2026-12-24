@@ -20,7 +20,7 @@ app.post("/api/login", async (req, res) => {
   const token = jwt.sign(
       {uid: user.id, tenantId: user.tenant_id, role: user.role},
       process.env.JWT_SECRET, {expiresIn: "1h"});
-  res.json({token});
+  res.json({token, user: {uid: user.id, email: user.email, displayName: user.full_name, role: user.role}});
 });
 
 function requireAuth(req, res, next) {
