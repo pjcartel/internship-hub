@@ -19,7 +19,7 @@ function roleLabel(role) {
 }
 
 export default function AppShell({ title, description, actions, children }) {
-  const { currentUser, role, logout, isDemo } = useAuth();
+  const { currentUser, role, logout } = useAuth();
   const { notifications } = useTasks();
   const navigate = useNavigate();
 
@@ -63,7 +63,7 @@ export default function AppShell({ title, description, actions, children }) {
             {actions}
             <div className="user-chip">
               <strong>{currentUser?.displayName || currentUser?.email}</strong>
-              <span>{roleLabel(role)}{isDemo ? " demo" : ""}</span>
+              <span>{roleLabel(role)}</span>
             </div>
             <button className="button secondary" type="button" onClick={handleLogout}>Sign out</button>
           </div>

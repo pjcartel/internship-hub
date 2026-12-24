@@ -4,7 +4,7 @@ import { useAuth } from "./AuthContext";
 
 export default function useTasks() {
   const local = useAppData();
-  const { currentUser, token, role, isDemo } = useAuth();
+  const { currentUser, token, role } = useAuth();
   const [tasks, setTasks] = useState([]);
   const [users, setUsers] = useState([]);
   const [profile, setProfile] = useState(null);
@@ -34,10 +34,8 @@ export default function useTasks() {
   }, [api, role]);
 
   useEffect(() => {
-    if (!isDemo) load().catch((err) => window.alert(err.message));
-  }, [isDemo, load]);
-
-  if (isDemo) return { ...local, addUser: ({ password, ...user }) => local.addUser(user) };
+    load().catch((err) => window.alert(err.message));
+  }, [load]);
 
   const addTask = (task) =>
     api("tasks", "POST", task).then(load).catch((err) => window.alert(err.message));

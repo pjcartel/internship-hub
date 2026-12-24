@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
-  const [email, setEmail] = useState("admin@softlink.com");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const { login, demoLogin } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const nextPath = location.state?.from?.pathname || "/dashboard";
@@ -24,11 +24,6 @@ export default function Login() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleDemo = (role) => {
-    demoLogin(role);
-    navigate(nextPath, { replace: true });
   };
 
   return (
@@ -60,7 +55,6 @@ export default function Login() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               autoComplete="current-password"
-              placeholder="Use Firebase credentials or demo access"
             />
           </div>
 
@@ -70,14 +64,6 @@ export default function Login() {
             {loading ? "Signing in" : "Sign in"}
           </button>
         </form>
-
-        <div className="demo-access" aria-label="Demo access">
-          <button type="button" className="button secondary" onClick={() => handleDemo("admin")}>Admin demo</button>
-          <button type="button" className="button secondary" onClick={() => handleDemo("supervisor")}>Supervisor demo</button>
-          <button type="button" className="button secondary" onClick={() => handleDemo("intern")}>Intern demo</button>
-        </div>
-
-        <p className="auth-switch">Need an account? <Link to="/register">Register with a work email</Link></p>
       </section>
     </main>
   );

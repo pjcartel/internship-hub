@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import AppShell from "../components/AppShell";
-import { useAppData } from "../context/AppDataContext";
+import useTasks from "../context/useTasks";
 
 function statusCount(tasks, status) {
   return tasks.filter((task) => task.status === status).length;
@@ -13,7 +13,7 @@ export default function AdminDashboard() {
     feedback,
     resources,
     notifications,
-  } = useAppData();
+  } = useTasks();
 
   const interns = users.filter(
     (user) => user.role === "intern"
@@ -38,8 +38,8 @@ export default function AdminDashboard() {
   const latestTasks = [...tasks]
     .sort(
       (a, b) =>
-        new Date(b.updatedAt) -
-        new Date(a.updatedAt)
+        new Date(b.createdAt) -
+        new Date(a.createdAt)
     )
     .slice(0, 5);
 
@@ -285,7 +285,7 @@ export default function AdminDashboard() {
             <div>
               <h2>Latest Tasks</h2>
               <p>
-                Recently updated internship work.
+                Recently created internship work.
               </p>
             </div>
 
