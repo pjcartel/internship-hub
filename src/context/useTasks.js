@@ -7,6 +7,7 @@ export default function useTasks() {
   const { token, role, isDemo } = useAuth();
   const [tasks, setTasks] = useState([]);
   const [users, setUsers] = useState([]);
+  const [feedback, setFeedback] = useState([]);
   const timers = useRef({});
 
   const api = useCallback(async (path, method = "GET", body) => {
@@ -22,6 +23,7 @@ export default function useTasks() {
 
   const load = useCallback(async () => {
     setTasks(await api("tasks"));
+    setFeedback(await api("feedback"));
     if (role !== "intern") setUsers(await api("users"));
   }, [api, role]);
 
@@ -49,5 +51,7 @@ export default function useTasks() {
   const updateUserRole = (uid, newRole) =>
     api(`users/${uid}`, "PATCH", { role: newRole }).then(load).catch((err) => window.alert(err.message));
 
-  return { tasks, users, addTask, updateTask, addUser, updateUserRole };
+  const addFeedback = (item) => api("feedback", "POST", item).then(load);
+
+  return { tasks, users, feedback, addTask, updateTask, addUser, updateUserRole, addFeedback };
 }

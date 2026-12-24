@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import AppShell from "../components/AppShell";
-import { useAppData } from "../context/AppDataContext";
+import useTasks from "../context/useTasks";
 import { useAuth } from "../context/AuthContext";
 
 export default function Feedback() {
   const { currentUser, role } = useAuth();
-  const { tasks, feedback, addFeedback } = useAppData();
+  const { tasks, feedback, addFeedback } = useTasks();
 
   const [taskId, setTaskId] = useState("");
   const [comment, setComment] = useState("");
@@ -17,7 +17,7 @@ export default function Feedback() {
 
   const visibleTasks =
     role === "intern"
-      ? tasks.filter((task) => task.assignedToUid === currentUser.uid)
+      ? tasks.filter((task) => task.assignedToUid === String(currentUser.uid))
       : tasks;
 
   const selectedTask = visibleTasks.find((task) => task.id === taskId);
@@ -92,7 +92,7 @@ export default function Feedback() {
     }
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
     setMessage("");
@@ -104,12 +104,12 @@ export default function Feedback() {
       return;
     }
 
-    addFeedback({
-      taskId,
-      comment: comment.trim(),
-      rating: Number(rating),
-      supervisorId: currentUser.uid,
-    });
+    try {
+      await addFeedback({ taskId, comment: comment.trim(), rating: Number(rating) });
+    } catch (err) {
+      setMessage(err.message);
+      return;
+    }
 
     setTaskId("");
     setComment("");
@@ -186,7 +186,7 @@ export default function Feedback() {
 
         {/* Submit Feedback */}
 
-        <form
+        {role !== "intern" && <form
           className="panel form-panel"
           onSubmit={handleSubmit}
         >
@@ -302,7 +302,7 @@ export default function Feedback() {
             Submit Feedback
           </button>
 
-        </form>
+        </form>}
 
                 {/* Feedback History */}
 

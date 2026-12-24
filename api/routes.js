@@ -43,6 +43,32 @@ module.exports = (app, db, requireAuth) => {
     res.json({ok: true});
   });
 
+  app.get("/api/feedback", requireAuth, async (req, res) => {
+    const {tenantId, uid, role} = req.user;
+    const {rows} = await db.query(
+        `SELECT f.id::text AS id, f.task_id::text AS "taskId", f.comment, f.rating,
+         f.created_at AS "createdAt" FROM feedback f
+         JOIN tasks t ON t.id = f.task_id AND t.tenant_id = f.tenant_id
+         WHERE f.tenant_id = $1 AND ($2 OR t.assigned_to = $3) ORDER BY f.id DESC`,
+        [tenantId, role !== "intern", uid]);
+    res.json(rows);
+  });
+
+  app.post("/api/feedback", requireAuth, async (req, res) => {
+    if (req.user.role === "intern") return res.status(403).json({error: "Not allowed"});
+    const {taskId, comment, rating} = req.body || {};
+    if (typeof comment !== "string" || !comment.trim() ||
+        !Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return res.status(400).json({error: "Comment and a rating of 1 to 5 required"});
+    }
+    const {rowCount} = await db.query(
+        `INSERT INTO feedback (tenant_id, task_id, author_id, comment, rating)
+         SELECT tenant_id, id, $3, $4, $5 FROM tasks WHERE tenant_id = $1 AND id = $2`,
+        [req.user.tenantId, Number(taskId) || 0, req.user.uid, comment.trim(), rating]);
+    if (!rowCount) return res.status(404).json({error: "Task not found"});
+    res.status(201).json({ok: true});
+  });
+
   app.get("/api/tasks", requireAuth, async (req, res) => {
     const {tenantId, uid, role} = req.user;
     const {rows} = await db.query(
