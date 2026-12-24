@@ -1,6 +1,19 @@
 const bcrypt = require("bcryptjs");
 
+const TASKS = `SELECT t.id::text AS id, t.title, t.description, t.status, t.priority,
+  t.submission, t.assigned_to::text AS "assignedToUid", u.email AS "assignedTo",
+  COALESCE(to_char(t.deadline, 'YYYY-MM-DD'), '') AS deadline, t.created_at AS "createdAt"
+  FROM tasks t JOIN users u ON u.id = t.assigned_to AND u.tenant_id = t.tenant_id`;
+
 module.exports = (app, db, requireAuth) => {
+  app.get("/api/users", requireAuth, async (req, res) => {
+    if (req.user.role === "intern") return res.status(403).json({error: "Not allowed"});
+    const {rows} = await db.query(
+        `SELECT id::text AS uid, email, full_name AS "fullName", role
+         FROM users WHERE tenant_id = $1 ORDER BY full_name`, [req.user.tenantId]);
+    res.json(rows);
+  });
+
   app.post("/api/users", requireAuth, async (req, res) => {
     if (req.user.role !== "admin") return res.status(403).json({error: "Admins only"});
     const {email, password, fullName, role} = req.body || {};
@@ -16,28 +29,44 @@ module.exports = (app, db, requireAuth) => {
     res.status(201).json(rows[0]);
   });
 
-  app.post("/api/tasks", requireAuth, async (req, res) => {
-    if (req.user.role === "intern") return res.status(403).json({error: "Not allowed"});
-    const {title, assignedTo} = req.body || {};
-    if (!title || !Number.isInteger(assignedTo)) {
-      return res.status(400).json({error: "Title and assignedTo required"});
-    }
-    try {
-      const {rows} = await db.query(
-          "INSERT INTO tasks (tenant_id, assigned_to, title) VALUES ($1,$2,$3) RETURNING *",
-          [req.user.tenantId, assignedTo, title]);
-      res.status(201).json(rows[0]);
-    } catch (err) {
-      if (err.code !== "23503") throw err;
-      res.status(400).json({error: "No such user in your company"});
-    }
-  });
-
   app.get("/api/tasks", requireAuth, async (req, res) => {
     const {tenantId, uid, role} = req.user;
     const {rows} = await db.query(
-        "SELECT * FROM tasks WHERE tenant_id = $1 AND ($2 OR assigned_to = $3) ORDER BY id",
+        `${TASKS} WHERE t.tenant_id = $1 AND ($2 OR t.assigned_to = $3) ORDER BY t.id`,
         [tenantId, role !== "intern", uid]);
     res.json(rows);
+  });
+
+  app.post("/api/tasks", requireAuth, async (req, res) => {
+    if (req.user.role === "intern") return res.status(403).json({error: "Not allowed"});
+    const {title, description = "", assignedToUid, deadline, priority = "Medium"} = req.body || {};
+    if (!title || !Number.isInteger(Number(assignedToUid)) ||
+        !["Low", "Medium", "High"].includes(priority) ||
+        (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline))) {
+      return res.status(400).json({error: "Invalid task details"});
+    }
+    const {rowCount} = await db.query(
+        `INSERT INTO tasks (tenant_id, assigned_to, title, description, deadline, priority)
+         SELECT tenant_id, id, $3, $4, $5, $6 FROM users
+         WHERE tenant_id = $1 AND id = $2 AND role = 'intern'`,
+        [req.user.tenantId, Number(assignedToUid), title, description, deadline || null, priority]);
+    if (!rowCount) return res.status(400).json({error: "No such intern in your company"});
+    res.status(201).json({ok: true});
+  });
+
+  app.patch("/api/tasks/:id", requireAuth, async (req, res) => {
+    const {tenantId, uid, role} = req.user;
+    const {submission, status} = req.body || {};
+    const allowed = ["pending", "in-progress", "submitted"];
+    if (role !== "intern") allowed.push("completed");
+    if (typeof submission !== "string" || !allowed.includes(status)) {
+      return res.status(400).json({error: "Invalid update"});
+    }
+    const {rowCount} = await db.query(
+        `UPDATE tasks SET submission = $1, status = $2
+         WHERE id = $3 AND tenant_id = $4 AND ($5 OR (assigned_to = $6 AND status <> 'completed'))`,
+        [submission, status, Number(req.params.id) || 0, tenantId, role !== "intern", uid]);
+    if (!rowCount) return res.status(404).json({error: "Task not found or locked"});
+    res.json({ok: true});
   });
 };
