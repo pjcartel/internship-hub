@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { demoUsers } from "../data/seedData";
 
 const AuthContext = createContext(null);
 const SESSION_KEY = "internship-dashboard-session";
@@ -17,8 +16,8 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const saved = JSON.parse(window.localStorage.getItem(SESSION_KEY) || "null");
-    if (!saved || saved.user.isDemo) {
-      setSession(saved);
+    if (!saved?.token) {
+      save(null);
       setLoading(false);
       return;
     }
@@ -41,15 +40,6 @@ export function AuthProvider({ children }) {
     return data.user;
   };
 
-  const register = async () => {
-    throw new Error("Ask your company admin to create your account.");
-  };
-
-  const demoLogin = (role = "admin") => {
-    const user = demoUsers.find((item) => item.role === role) || demoUsers[0];
-    save({ user: { uid: user.uid, email: user.email, displayName: user.fullName, role, isDemo: true } });
-  };
-
   const logout = async () => save(null);
 
   const value = {
@@ -60,11 +50,8 @@ export function AuthProvider({ children }) {
     authError,
     setAuthError,
     login,
-    register,
-    demoLogin,
     logout,
     isAuthenticated: Boolean(session),
-    isDemo: Boolean(session?.user.isDemo),
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

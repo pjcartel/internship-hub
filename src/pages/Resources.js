@@ -6,7 +6,7 @@ import { useAuth } from "../context/AuthContext";
 const initialForm = { title: "", link: "", category: "Frontend", fileName: "" };
 
 export default function Resources() {
-  const { currentUser, role } = useAuth();
+  const { role } = useAuth();
   const { resources, addResource } = useTasks();
   const [form, setForm] = useState(initialForm);
   const [category, setCategory] = useState("all");
@@ -56,7 +56,7 @@ export default function Resources() {
             <div className="field-group">
               <label htmlFor="resourceFile">Document upload</label>
               <input id="resourceFile" type="file" onChange={(event) => updateField("fileName", event.target.files?.[0]?.name || "")} />
-              {form.fileName ? <span className="helper-text">Selected: {form.fileName}</span> : <span className="helper-text">Local demo stores the file name; Firebase Storage can store the file in production.</span>}
+              {form.fileName ? <span className="helper-text">Selected: {form.fileName}</span> : <span className="helper-text">Only the file name is saved for now.</span>}
             </div>
             {message ? <p className={message.startsWith("Add") ? "form-error" : "form-success"}>{message}</p> : null}
             <button className="button primary" type="submit">Add resource</button>
