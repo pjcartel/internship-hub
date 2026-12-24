@@ -1,10 +1,10 @@
 import AppShell from "../components/AppShell";
-import { useAppData } from "../context/AppDataContext";
+import useTasks from "../context/useTasks";
 import { useAuth } from "../context/AuthContext";
 
 export default function Notifications() {
   const { currentUser } = useAuth();
-  const { notifications, markNotificationRead, deleteNotification } = useAppData();
+  const { notifications, markNotificationRead, deleteNotification } = useTasks();
   const visibleNotifications = notifications.filter(
     (note) => note.recipientUid === "all" || note.recipientUid === currentUser.uid
   );

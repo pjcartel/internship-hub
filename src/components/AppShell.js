@@ -1,16 +1,16 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { useAppData } from "../context/AppDataContext";
+import useTasks from "../context/useTasks";
 
 const navItems = [
-  { to: "/admin", label: "Admin Dashboard" },
+  { to: "/admin", label: "Admin Dashboard", roles: ["admin"] },
   { to: "/dashboard", label: "Dashboard" },
   { to: "/tasks", label: "Tasks" },
   { to: "/feedback", label: "Feedback" },
   { to: "/resources", label: "Resources" },
   { to: "/notifications", label: "Notifications" },
-  { to: "/users", label: "Users" },
-  { to: "/analytics", label: "Analytics" },
+  { to: "/users", label: "Users", roles: ["admin"] },
+  { to: "/analytics", label: "Analytics", roles: ["admin", "supervisor"] },
   { to: "/profile", label: "Profile" },
 ];
 
@@ -20,7 +20,7 @@ function roleLabel(role) {
 
 export default function AppShell({ title, description, actions, children }) {
   const { currentUser, role, logout, isDemo } = useAuth();
-  const { notifications } = useAppData();
+  const { notifications } = useTasks();
   const navigate = useNavigate();
 
   const unreadCount = notifications.filter(
@@ -44,7 +44,7 @@ export default function AppShell({ title, description, actions, children }) {
         </div>
 
         <nav className="sidebar-nav">
-          {navItems.map((item) => (
+          {navItems.filter((item) => !item.roles || item.roles.includes(role)).map((item) => (
             <NavLink key={item.to} to={item.to} className={({ isActive }) => (isActive ? "active" : undefined)}>
               <span>{item.label}</span>
               {item.to === "/notifications" && unreadCount > 0 ? <em>{unreadCount}</em> : null}

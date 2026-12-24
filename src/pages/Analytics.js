@@ -1,5 +1,5 @@
 import AppShell from "../components/AppShell";
-import { useAppData } from "../context/AppDataContext";
+import useTasks from "../context/useTasks";
 import { Bar, Pie } from "react-chartjs-2";
 import {
   ArcElement,
@@ -21,7 +21,7 @@ ChartJS.register(
 );
 
 export default function Analytics() {
-  const { tasks, feedback, resources, users } = useAppData();
+  const { tasks, feedback, resources, users } = useTasks();
 
   const statuses = [
     "pending",
@@ -161,7 +161,7 @@ export default function Analytics() {
   };
 
   const latestTask = tasks.at(-1);
-  const latestFeedback = feedback.at(-1);
+  const latestFeedback = feedback.at(0);
   const latestResource = resources.at(-1);
 
   return (

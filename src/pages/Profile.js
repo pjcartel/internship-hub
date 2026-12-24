@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AppShell from "../components/AppShell";
-import { useAppData } from "../context/AppDataContext";
+import useTasks from "../context/useTasks";
 import { useAuth } from "../context/AuthContext";
 
 export default function Profile() {
   const { currentUser, role } = useAuth();
-  const { profiles, updateProfile } = useAppData();
+  const { profiles, updateProfile } = useTasks();
   const currentProfile = profiles[currentUser.uid] || {
     email: currentUser.email,
     fullName: currentUser.displayName || "",
@@ -16,12 +16,21 @@ export default function Profile() {
   };
   const [form, setForm] = useState(currentProfile);
   const [message, setMessage] = useState("");
+  const saved = profiles[currentUser.uid];
+  useEffect(() => {
+    if (saved) setForm(saved);
+  }, [saved]);
 
   const updateField = (field, value) => setForm((current) => ({ ...current, [field]: value }));
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    updateProfile(currentUser.uid, { ...form, role });
+    try {
+      await updateProfile(currentUser.uid, { ...form, role });
+    } catch (err) {
+      window.alert(err.message);
+      return;
+    }
     setMessage("Profile saved.");
   };
 

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import AppShell from "../components/AppShell";
-import { useAppData } from "../context/AppDataContext";
+import useTasks from "../context/useTasks";
 import { useAuth } from "../context/AuthContext";
 
 const initialForm = {
@@ -13,7 +13,7 @@ const initialForm = {
 
 export default function Task() {
   const { currentUser, role } = useAuth();
-  const { tasks, users, addTask, updateTask } = useAppData();
+  const { tasks, users, addTask, updateTask } = useTasks();
 
   const [form, setForm] = useState(initialForm);
   const [message, setMessage] = useState("");
@@ -32,7 +32,7 @@ export default function Task() {
   const visibleTasks = useMemo(() => {
     let scoped =
       role === "intern"
-        ? tasks.filter((t) => t.assignedToUid === currentUser.uid)
+        ? tasks.filter((t) => t.assignedToUid === String(currentUser.uid))
         : [...tasks];
 
     if (filter !== "all") {
