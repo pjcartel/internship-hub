@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import AppShell from "../components/AppShell";
-import { useAppData } from "../context/AppDataContext";
+import useTasks from "../context/useTasks";
 import { useAuth } from "../context/AuthContext";
 
 function statusCount(tasks, status) {
@@ -9,9 +9,9 @@ function statusCount(tasks, status) {
 
 export default function Dashboard() {
   const { currentUser, role } = useAuth();
-  const { tasks, feedback, resources, notifications, users } = useAppData();
+  const { tasks, feedback, resources, notifications, users } = useTasks();
 
-  const relevantTasks = role === "intern" ? tasks.filter((task) => task.assignedToUid === currentUser.uid) : tasks;
+  const relevantTasks = role === "intern" ? tasks.filter((task) => task.assignedToUid === String(currentUser.uid)) : tasks;
   const unread = notifications.filter((note) => !note.read && (note.recipientUid === "all" || note.recipientUid === currentUser.uid));
   const dueSoon = relevantTasks.filter((task) => task.status !== "completed").slice(0, 4);
 

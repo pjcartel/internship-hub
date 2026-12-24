@@ -69,6 +69,25 @@ module.exports = (app, db, requireAuth) => {
     res.status(201).json({ok: true});
   });
 
+  app.get("/api/profile", requireAuth, async (req, res) => {
+    const {rows} = await db.query(
+        `SELECT email, full_name AS "fullName", department, phone, bio
+         FROM users WHERE id = $1 AND tenant_id = $2`, [req.user.uid, req.user.tenantId]);
+    res.json(rows[0]);
+  });
+
+  app.patch("/api/profile", requireAuth, async (req, res) => {
+    const {fullName, department = "", phone = "", bio = ""} = req.body || {};
+    if (typeof fullName !== "string" || !fullName.trim()) {
+      return res.status(400).json({error: "Full name is required"});
+    }
+    await db.query(
+        `UPDATE users SET full_name = $1, department = $2, phone = $3, bio = $4
+         WHERE id = $5 AND tenant_id = $6`,
+        [fullName.trim(), department, phone, bio, req.user.uid, req.user.tenantId]);
+    res.json({ok: true});
+  });
+
   app.get("/api/tasks", requireAuth, async (req, res) => {
     const {tenantId, uid, role} = req.user;
     const {rows} = await db.query(
