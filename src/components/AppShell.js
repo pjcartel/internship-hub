@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { useAppData } from "../context/AppDataContext";
+import useTasks from "../context/useTasks";
 
 const navItems = [
   { to: "/admin", label: "Admin Dashboard" },
@@ -20,7 +20,7 @@ function roleLabel(role) {
 
 export default function AppShell({ title, description, actions, children }) {
   const { currentUser, role, logout, isDemo } = useAuth();
-  const { notifications } = useAppData();
+  const { notifications } = useTasks();
   const navigate = useNavigate();
 
   const unreadCount = notifications.filter(
