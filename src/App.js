@@ -21,8 +21,8 @@ import { AppDataProvider } from "./context/AppDataContext";
 import { AuthProvider } from "./context/AuthContext";
 
 // Wrapper for all protected pages
-function ProtectedPage({ children }) {
-  return <PrivateRoute>{children}</PrivateRoute>;
+function ProtectedPage({ children, roles }) {
+  return <PrivateRoute roles={roles}>{children}</PrivateRoute>;
 }
 
 function App() {
@@ -83,7 +83,7 @@ function App() {
             <Route
               path="/analytics"
               element={
-                <ProtectedPage>
+                <ProtectedPage roles={["admin", "supervisor"]}>
                   <Analytics />
                 </ProtectedPage>
               }
@@ -92,7 +92,7 @@ function App() {
             <Route
               path="/admin"
               element={
-                <ProtectedPage>
+                <ProtectedPage roles={["admin"]}>
                   <AdminDashboard />
                 </ProtectedPage>
               }
@@ -101,7 +101,7 @@ function App() {
             <Route
               path="/users"
               element={
-                <ProtectedPage>
+                <ProtectedPage roles={["admin"]}>
                   <UserManagement />
                 </ProtectedPage>
               }

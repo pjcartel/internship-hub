@@ -99,7 +99,7 @@ export default function Dashboard() {
               <h2>People</h2>
               <p>Active platform users by role.</p>
             </div>
-            <Link className="text-link" to="/users">Manage</Link>
+            {role === "admin" && <Link className="text-link" to="/users">Manage</Link>}
           </div>
           <div className="role-summary">
             {[

@@ -1,8 +1,8 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
-export default function PrivateRoute({ children }) {
-  const { currentUser, loading } = useAuth();
+export default function PrivateRoute({ children, roles }) {
+  const { currentUser, role, loading } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -17,6 +17,10 @@ export default function PrivateRoute({ children }) {
 
   if (!currentUser) {
     return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  if (roles && !roles.includes(role)) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   return children;
