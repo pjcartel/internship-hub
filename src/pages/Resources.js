@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import AppShell from "../components/AppShell";
-import { useAppData } from "../context/AppDataContext";
+import useTasks from "../context/useTasks";
 import { useAuth } from "../context/AuthContext";
 
 const initialForm = { title: "", link: "", category: "Frontend", fileName: "" };
 
 export default function Resources() {
   const { currentUser, role } = useAuth();
-  const { resources, addResource } = useAppData();
+  const { resources, addResource } = useTasks();
   const [form, setForm] = useState(initialForm);
   const [category, setCategory] = useState("all");
   const [message, setMessage] = useState("");
@@ -18,14 +18,19 @@ export default function Resources() {
 
   const updateField = (field, value) => setForm((current) => ({ ...current, [field]: value }));
 
-  const handleAdd = (event) => {
+  const handleAdd = async (event) => {
     event.preventDefault();
     setMessage("");
     if (!form.title.trim() || (!form.link.trim() && !form.fileName.trim())) {
       setMessage("Add a title and either a link or file reference.");
       return;
     }
-    addResource({ ...form, title: form.title.trim(), link: form.link.trim(), uploadedBy: currentUser.uid });
+    try {
+      await addResource({ ...form, title: form.title.trim(), link: form.link.trim() });
+    } catch (err) {
+      window.alert(err.message);
+      return;
+    }
     setForm(initialForm);
     setMessage("Resource added and shared with the team.");
   };

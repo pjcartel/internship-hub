@@ -6,6 +6,54 @@ const TASKS = `SELECT t.id::text AS id, t.title, t.description, t.status, t.prio
   FROM tasks t JOIN users u ON u.id = t.assigned_to AND u.tenant_id = t.tenant_id`;
 
 module.exports = (app, db, requireAuth) => {
+  const notify = (tenantId, userId, title, message, category) => db.query(
+      `INSERT INTO notifications (tenant_id, user_id, title, message, category)
+       SELECT tenant_id, id, $3, $4, $5 FROM users
+       WHERE tenant_id = $1 AND ($2::int IS NULL OR id = $2)`,
+      [tenantId, userId, title, message, category]);
+
+  app.get("/api/notifications", requireAuth, async (req, res) => {
+    const {rows} = await db.query(
+        `SELECT id::text AS id, title, message, category, read, 'all' AS "recipientUid",
+         created_at AS "createdAt" FROM notifications
+         WHERE tenant_id = $1 AND user_id = $2 ORDER BY id DESC`,
+        [req.user.tenantId, req.user.uid]);
+    res.json(rows);
+  });
+
+  app.patch("/api/notifications/:id", requireAuth, async (req, res) => {
+    await db.query("UPDATE notifications SET read = true WHERE id = $1 AND user_id = $2",
+        [Number(req.params.id) || 0, req.user.uid]);
+    res.json({ok: true});
+  });
+
+  app.delete("/api/notifications/:id", requireAuth, async (req, res) => {
+    await db.query("DELETE FROM notifications WHERE id = $1 AND user_id = $2",
+        [Number(req.params.id) || 0, req.user.uid]);
+    res.json({ok: true});
+  });
+
+  app.get("/api/resources", requireAuth, async (req, res) => {
+    const {rows} = await db.query(
+        `SELECT id::text AS id, title, link, category, file_name AS "fileName",
+         created_at AS "createdAt" FROM resources WHERE tenant_id = $1 ORDER BY id DESC`,
+        [req.user.tenantId]);
+    res.json(rows);
+  });
+
+  app.post("/api/resources", requireAuth, async (req, res) => {
+    if (req.user.role === "intern") return res.status(403).json({error: "Not allowed"});
+    const {title, link = "", category, fileName = ""} = req.body || {};
+    if (!title || !category || (!link && !fileName) || (link && !/^https?:\/\//i.test(link))) {
+      return res.status(400).json({error: "Title, category and a web link or file name required"});
+    }
+    await db.query(
+        "INSERT INTO resources (tenant_id, title, link, category, file_name) VALUES ($1,$2,$3,$4,$5)",
+        [req.user.tenantId, title, link, category, fileName]);
+    await notify(req.user.tenantId, null, "Resource Published", `${title} was added.`, "Resource Updates");
+    res.status(201).json({ok: true});
+  });
+
   app.get("/api/users", requireAuth, async (req, res) => {
     if (req.user.role === "intern") return res.status(403).json({error: "Not allowed"});
     const {rows} = await db.query(
@@ -66,6 +114,9 @@ module.exports = (app, db, requireAuth) => {
          SELECT tenant_id, id, $3, $4, $5 FROM tasks WHERE tenant_id = $1 AND id = $2`,
         [req.user.tenantId, Number(taskId) || 0, req.user.uid, comment.trim(), rating]);
     if (!rowCount) return res.status(404).json({error: "Task not found"});
+    const task = (await db.query("SELECT assigned_to, title FROM tasks WHERE tenant_id = $1 AND id = $2",
+        [req.user.tenantId, Number(taskId)])).rows[0];
+    await notify(req.user.tenantId, task.assigned_to, "Feedback Added", task.title, "Feedback Alerts");
     res.status(201).json({ok: true});
   });
 
@@ -110,6 +161,7 @@ module.exports = (app, db, requireAuth) => {
          WHERE tenant_id = $1 AND id = $2 AND role = 'intern'`,
         [req.user.tenantId, Number(assignedToUid), title, description, deadline || null, priority]);
     if (!rowCount) return res.status(400).json({error: "No such intern in your company"});
+    await notify(req.user.tenantId, Number(assignedToUid), "New Task Assigned", title, "Task Alerts");
     res.status(201).json({ok: true});
   });
 

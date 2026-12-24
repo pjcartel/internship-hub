@@ -8,6 +8,8 @@ export default function useTasks() {
   const [tasks, setTasks] = useState([]);
   const [users, setUsers] = useState([]);
   const [profile, setProfile] = useState(null);
+  const [notifications, setNotifications] = useState([]);
+  const [resources, setResources] = useState([]);
   const [feedback, setFeedback] = useState([]);
   const timers = useRef({});
 
@@ -25,6 +27,8 @@ export default function useTasks() {
   const load = useCallback(async () => {
     setTasks(await api("tasks"));
     setProfile(await api("profile"));
+    setNotifications(await api("notifications"));
+    setResources(await api("resources"));
     setFeedback(await api("feedback"));
     if (role !== "intern") setUsers(await api("users"));
   }, [api, role]);
@@ -58,5 +62,11 @@ export default function useTasks() {
   const profiles = profile ? { [currentUser.uid]: profile } : {};
   const updateProfile = (uid, next) => api("profile", "PATCH", next).then(load);
 
-  return { ...local, profiles, updateProfile, tasks, users, feedback, addTask, updateTask, addUser, updateUserRole, addFeedback };
+  const change = (path, method, body) =>
+    api(path, method, body).then(load).catch((err) => window.alert(err.message));
+  const markNotificationRead = (id) => change(`notifications/${id}`, "PATCH");
+  const deleteNotification = (id) => change(`notifications/${id}`, "DELETE");
+  const addResource = (item) => api("resources", "POST", item).then(load);
+
+  return { ...local, notifications, resources, markNotificationRead, deleteNotification, addResource, profiles, updateProfile, tasks, users, feedback, addTask, updateTask, addUser, updateUserRole, addFeedback };
 }
