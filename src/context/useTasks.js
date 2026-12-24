@@ -29,7 +29,7 @@ export default function useTasks() {
     if (!isDemo) load().catch((err) => window.alert(err.message));
   }, [isDemo, load]);
 
-  if (isDemo) return local;
+  if (isDemo) return { ...local, addUser: ({ password, ...user }) => local.addUser(user) };
 
   const addTask = (task) =>
     api("tasks", "POST", task).then(load).catch((err) => window.alert(err.message));
@@ -44,5 +44,10 @@ export default function useTasks() {
     }, 600);
   };
 
-  return { tasks, users, addTask, updateTask };
+  const addUser = (user) => api("users", "POST", user).then(load);
+
+  const updateUserRole = (uid, newRole) =>
+    api(`users/${uid}`, "PATCH", { role: newRole }).then(load).catch((err) => window.alert(err.message));
+
+  return { tasks, users, addTask, updateTask, addUser, updateUserRole };
 }

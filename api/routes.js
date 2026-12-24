@@ -9,24 +9,38 @@ module.exports = (app, db, requireAuth) => {
   app.get("/api/users", requireAuth, async (req, res) => {
     if (req.user.role === "intern") return res.status(403).json({error: "Not allowed"});
     const {rows} = await db.query(
-        `SELECT id::text AS uid, email, full_name AS "fullName", role
+        `SELECT id::text AS uid, email, full_name AS "fullName", role, department
          FROM users WHERE tenant_id = $1 ORDER BY full_name`, [req.user.tenantId]);
     res.json(rows);
   });
 
   app.post("/api/users", requireAuth, async (req, res) => {
     if (req.user.role !== "admin") return res.status(403).json({error: "Admins only"});
-    const {email, password, fullName, role} = req.body || {};
+    const {email, password, fullName, role, department = ""} = req.body || {};
     if (typeof email !== "string" || typeof password !== "string" || password.length < 8 ||
-        !fullName || !["supervisor", "intern"].includes(role)) {
+        !fullName || !["admin", "supervisor", "intern"].includes(role)) {
       return res.status(400).json({error: "Invalid user details"});
     }
     const {rows} = await db.query(
-        "INSERT INTO users (tenant_id, email, password_hash, full_name, role) " +
-        "VALUES ($1,$2,$3,$4,$5) ON CONFLICT (email) DO NOTHING RETURNING id, email, role",
-        [req.user.tenantId, email.toLowerCase(), await bcrypt.hash(password, 12), fullName, role]);
+        "INSERT INTO users (tenant_id, email, password_hash, full_name, role, department) " +
+        "VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (email) DO NOTHING RETURNING id, email, role",
+        [req.user.tenantId, email.toLowerCase(), await bcrypt.hash(password, 12), fullName, role, department]);
     if (!rows[0]) return res.status(409).json({error: "Email already used"});
     res.status(201).json(rows[0]);
+  });
+
+  app.patch("/api/users/:id", requireAuth, async (req, res) => {
+    const {role} = req.body || {};
+    const id = Number(req.params.id) || 0;
+    if (req.user.role !== "admin") return res.status(403).json({error: "Admins only"});
+    if (id === req.user.uid) return res.status(400).json({error: "You cannot change your own role"});
+    if (!["admin", "supervisor", "intern"].includes(role)) {
+      return res.status(400).json({error: "Invalid role"});
+    }
+    const {rowCount} = await db.query(
+        "UPDATE users SET role = $1 WHERE id = $2 AND tenant_id = $3", [role, id, req.user.tenantId]);
+    if (!rowCount) return res.status(404).json({error: "User not found"});
+    res.json({ok: true});
   });
 
   app.get("/api/tasks", requireAuth, async (req, res) => {

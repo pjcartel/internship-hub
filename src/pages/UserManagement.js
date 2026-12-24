@@ -1,31 +1,36 @@
 import { useState } from "react";
 import AppShell from "../components/AppShell";
-import { useAppData } from "../context/AppDataContext";
+import useTasks from "../context/useTasks";
 import { useAuth } from "../context/AuthContext";
 
 export default function UserManagement() {
   const { role } = useAuth();
-  const { users, updateUserRole, addUser } = useAppData();
-  const [form, setForm] = useState({ email: "", fullName: "", role: "intern", department: "" });
+  const { users, updateUserRole, addUser } = useTasks();
+  const [form, setForm] = useState({ email: "", password: "", fullName: "", role: "intern", department: "" });
   const [message, setMessage] = useState("");
   const canManage = role === "admin";
 
   const updateField = (field, value) => setForm((current) => ({ ...current, [field]: value }));
 
-  const handleCreate = (event) => {
+  const handleCreate = async (event) => {
     event.preventDefault();
     setMessage("");
     if (!canManage) {
       setMessage("Only administrators can create users.");
       return;
     }
-    if (!form.email.endsWith("@softlink.com") || !form.fullName.trim()) {
-      setMessage("Add a full name and Softlink work email.");
+    if (!form.fullName.trim() || form.password.length < 8) {
+      setMessage("Add a full name and a password of 8+ characters.");
       return;
     }
-    addUser({ ...form, phone: "", bio: "" });
-    setForm({ email: "", fullName: "", role: "intern", department: "" });
-    setMessage("User added to the local workspace.");
+    try {
+      await addUser({ ...form, phone: "", bio: "" });
+    } catch (err) {
+      setMessage(err.message);
+      return;
+    }
+    setForm({ email: "", password: "", fullName: "", role: "intern", department: "" });
+    setMessage("User added.");
   };
 
   return (
@@ -40,6 +45,10 @@ export default function UserManagement() {
           <div className="field-group">
             <label htmlFor="email">Work email</label>
             <input id="email" type="email" value={form.email} onChange={(event) => updateField("email", event.target.value)} disabled={!canManage} required />
+          </div>
+          <div className="field-group">
+            <label htmlFor="password">Temporary password</label>
+            <input id="password" type="password" autoComplete="new-password" minLength={8} value={form.password} onChange={(event) => updateField("password", event.target.value)} disabled={!canManage} required />
           </div>
           <div className="field-group">
             <label htmlFor="department">Department</label>
