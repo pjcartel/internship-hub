@@ -29,3 +29,5 @@ serviceAccountKey.json
 .agents/
 .env
 node_modules/
+audit/
+skills-lock.json
