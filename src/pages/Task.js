@@ -373,6 +373,7 @@ fontWeight: 600
 
               <textarea
                 placeholder="Add progress or submission"
+readOnly={task.status === "submitted" || task.status === "completed"}
                 value={task.submission || ""}
                 onChange={(e) =>
                   handleSubmission(task, e.target.value)
