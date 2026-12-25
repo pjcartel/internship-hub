@@ -5,6 +5,7 @@ const {Pool} = require("pg");
 const {rateLimit} = require("express-rate-limit");
 
 const app = express();
+app.set("trust proxy", "loopback");
 const db = new Pool();
 app.use(express.json());
 
