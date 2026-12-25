@@ -1,4 +1,5 @@
 const bcrypt = require("bcryptjs");
+const {rateLimit} = require("express-rate-limit");
 
 const TASKS = `SELECT t.id::text AS id, t.title, t.description, t.status, t.priority,
   t.submission, t.assigned_to::text AS "assignedToUid", u.email AS "assignedTo",
@@ -136,6 +137,26 @@ module.exports = (app, db, requireAuth) => {
         `UPDATE users SET full_name = $1, department = $2, phone = $3, bio = $4
          WHERE id = $5 AND tenant_id = $6`,
         [fullName.trim(), department, phone, bio, req.user.uid, req.user.tenantId]);
+    res.json({ok: true});
+  });
+
+  const passwordLimit = rateLimit({
+    windowMs: 15 * 60 * 1000, limit: 5, skipSuccessfulRequests: true,
+    message: {error: "Too many attempts. Try again in 15 minutes."},
+  });
+
+  app.post("/api/password", passwordLimit, requireAuth, async (req, res) => {
+    const {current, next} = req.body || {};
+    if (typeof current !== "string" || typeof next !== "string" || next.length < 8) {
+      return res.status(400).json({error: "New password needs at least 8 characters"});
+    }
+    const {rows} = await db.query("SELECT password_hash FROM users WHERE id = $1 AND tenant_id = $2",
+        [req.user.uid, req.user.tenantId]);
+    if (!rows[0] || !(await bcrypt.compare(current, rows[0].password_hash))) {
+      return res.status(400).json({error: "Current password is wrong"});
+    }
+    await db.query("UPDATE users SET password_hash = $1 WHERE id = $2 AND tenant_id = $3",
+        [await bcrypt.hash(next, 12), req.user.uid, req.user.tenantId]);
     res.json({ok: true});
   });
 

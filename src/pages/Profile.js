@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import AppShell from "../components/AppShell";
+import ChangePassword from "../components/ChangePassword";
 import useTasks from "../context/useTasks";
 import { useAuth } from "../context/AuthContext";
 
@@ -66,6 +67,7 @@ export default function Profile() {
           <button className="button primary" type="submit">Save profile</button>
         </form>
       </section>
+      <ChangePassword />
     </AppShell>
   );
 }
