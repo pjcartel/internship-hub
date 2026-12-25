@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import TaskFiles from "../components/TaskFiles";
+import TaskActions from "../components/TaskActions";
 import AppShell from "../components/AppShell";
 import useTasks from "../context/useTasks";
 import { useAuth } from "../context/AuthContext";
@@ -376,6 +378,8 @@ fontWeight: 600
                   handleSubmission(task, e.target.value)
                 }
               />
+              <TaskFiles task={task} />
+              <TaskActions task={task} onChange={updateTask} />
             </div>
           ))}
 

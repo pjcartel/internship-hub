@@ -44,5 +44,6 @@ function requireAuth(req, res, next) {
 app.get("/api/me", requireAuth, (req, res) => res.json(req.user));
 
 require("./routes")(app, db, requireAuth);
+require("./files")(app, db, requireAuth);
 
 app.listen(4000, () => console.log("API on http://localhost:4000"));
