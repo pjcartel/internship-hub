@@ -2,12 +2,20 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const {Pool} = require("pg");
+const {rateLimit} = require("express-rate-limit");
 
 const app = express();
 const db = new Pool();
 app.use(express.json());
 
-app.post("/api/login", async (req, res) => {
+const loginLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  message: {error: "Too many attempts. Try again in 15 minutes."},
+});
+
+app.post("/api/login", loginLimit, async (req, res) => {
   const {email, password} = req.body || {};
   if (typeof email !== "string" || typeof password !== "string") {
     return res.status(400).json({error: "Email and password required"});
