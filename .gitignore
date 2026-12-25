@@ -27,3 +27,5 @@ serviceAccountKey.json
 .firebaserc
 .firebase/
 .agents/
+.env
+node_modules/
